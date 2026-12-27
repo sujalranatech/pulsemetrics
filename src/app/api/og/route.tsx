@@ -54,21 +54,25 @@ export async function GET(request: NextRequest) {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                width: "44px",
-                height: "44px",
-                borderRadius: "12px",
-                backgroundColor: "rgba(16, 185, 129, 0.14)",
-                border: "1px solid rgba(16, 185, 129, 0.4)",
-                color: "#10b981",
-                fontSize: "22px",
-                fontWeight: 700,
+                width: "48px",
+                height: "48px",
+                borderRadius: "13px",
+                background: "linear-gradient(135deg, #0A84FF 0%, #30D158 100%)",
               }}
             >
-              P
+              <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
+                <path
+                  d="M8.5 21.5H13.2L16.4 13.5L20.5 27L24.2 17.5L26.8 21.5H31.5"
+                  stroke="white"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </div>
             <div style={{ display: "flex", fontSize: "28px", fontWeight: 700 }}>
               <span>Pulse</span>
-              <span style={{ color: "#10b981" }}>Metrics</span>
+              <span style={{ color: "#64d2ff" }}>Metrics</span>
             </div>
           </div>
 

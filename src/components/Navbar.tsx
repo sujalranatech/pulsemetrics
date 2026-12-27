@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Activity, BellRing, Database, GitCompare, HardDrive } from "lucide-react";
+import { BellRing, Database, GitCompare, HardDrive } from "lucide-react";
+import { PulseLogo } from "./PulseLogo";
 
 interface NavbarProps {
   storageBackend?: "prisma" | "local";
@@ -11,14 +12,9 @@ export function Navbar({ storageBackend = "local" }: NavbarProps) {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-[#f5f5f7] transition-opacity hover:opacity-85"
+          className="flex items-center transition-opacity hover:opacity-85"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#0a84ff] to-[#0066cc] text-white shadow-sm shadow-[#0a84ff]/30">
-            <Activity className="h-4 w-4" />
-          </span>
-          <span className="text-[15px] font-semibold tracking-tight">
-            PulseMetrics
-          </span>
+          <PulseLogo />
         </Link>
 
         <nav className="flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#1c1c1e]/90 p-1">
