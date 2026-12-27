@@ -61,6 +61,15 @@ export async function runFullAudit(
     extractMetaTags(targetUrl, options.keywords),
   ]);
 
+  if (!allowSimulatedFallback) {
+    const failedStrategy = [mobileRes, desktopRes].find((result) => result.status === "rejected");
+    if (failedStrategy && failedStrategy.status === "rejected") {
+      throw failedStrategy.reason instanceof Error
+        ? failedStrategy.reason
+        : new Error("Could not retrieve measured PageSpeed results.");
+    }
+  }
+
   const meta =
     metaRes.status === "fulfilled"
       ? metaRes.value

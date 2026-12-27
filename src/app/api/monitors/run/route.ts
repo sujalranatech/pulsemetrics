@@ -14,7 +14,7 @@ export async function POST() {
   for (const monitor of monitors) {
     try {
       const record = await runFullAudit(monitor.url, {
-        allowSimulatedFallback: true,
+        allowSimulatedFallback: false,
       });
       const status = record.mobileScore < monitor.minScore ? "alert" : "ok";
 

@@ -164,7 +164,7 @@ export async function runMonitorNowAction(formData: FormData): Promise<void> {
   if (!monitor) return;
 
   const record = await runFullAudit(monitor.url, {
-    allowSimulatedFallback: true,
+    allowSimulatedFallback: false,
   });
   const status = record.mobileScore < monitor.minScore ? "alert" : "ok";
 

@@ -62,11 +62,7 @@ export function MonitorForm() {
 
       <div className="flex items-center justify-between gap-3">
         <p className="text-[11px] text-zinc-500">
-          Trigger all monitors via{" "}
-          <code className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono text-zinc-300">
-            POST /api/monitors/run
-          </code>{" "}
-          or click &ldquo;Check Now&rdquo; below.
+          Add a live site, then select Check Now to see its latest performance report.
         </p>
 
         <button

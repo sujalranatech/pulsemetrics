@@ -25,10 +25,10 @@ async function MonitorsList() {
       <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 px-6 py-12 text-center">
         <Clock className="mx-auto h-8 w-8 text-zinc-600" />
         <p className="mt-3 text-sm font-medium text-zinc-300">
-          No monitors configured yet
+          Track a live site
         </p>
         <p className="mt-1 text-xs text-zinc-500">
-          Add a URL above to track performance regressions and webhook alerts.
+          Start with one of your published apps, then use Check Now for a fresh report.
         </p>
       </div>
     );
