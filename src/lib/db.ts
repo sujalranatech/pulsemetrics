@@ -1,4 +1,5 @@
 import { promises as fs } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { neon } from "@neondatabase/serverless";
@@ -9,7 +10,9 @@ import type {
   StrategyAudit,
 } from "./types";
 
-const LOCAL_DATA_DIR = path.join(process.cwd(), ".pulsemetrics-data");
+const LOCAL_DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), ".pulsemetrics-data")
+  : path.join(process.cwd(), ".pulsemetrics-data");
 const LOCAL_AUDITS_FILE = path.join(LOCAL_DATA_DIR, "audits.json");
 const LOCAL_MONITORS_FILE = path.join(LOCAL_DATA_DIR, "monitors.json");
 const MAX_LOCAL_AUDITS = 50;
@@ -164,7 +167,8 @@ export async function saveAudit(input: NewAuditInput): Promise<AuditRecord> {
       if (rows[0]) {
         return mapAuditRow(rows[0]);
       }
-    } catch {
+    } catch (err) {
+      console.error("[db] saveAudit Neon error:", err);
       // Fall back to local JSON store if Postgres is unreachable
     }
   }
