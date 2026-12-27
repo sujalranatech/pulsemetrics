@@ -1,69 +1,128 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { Gauge, Layers, SearchCheck, Zap } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { AuditForm } from "@/components/AuditForm";
+import { AuditHistoryList } from "@/components/AuditHistoryList";
+import { isDatabaseConfigured } from "@/lib/db";
 
-export default function Home() {
+const CAPABILITIES = [
+  {
+    icon: Gauge,
+    title: "Mobile & Desktop PSI",
+    desc: "Parallel Lighthouse audits for Performance, SEO, Accessibility, and Best Practices.",
+    accent: "text-[#0a84ff] bg-[#0a84ff]/15",
+  },
+  {
+    icon: Zap,
+    title: "Core Web Vitals",
+    desc: "LCP, CLS, FCP, INP, and TTFB rated against Google production thresholds.",
+    accent: "text-[#30d158] bg-[#30d158]/15",
+  },
+  {
+    icon: SearchCheck,
+    title: "Site-Wide SEO & Keywords",
+    desc: "Multi-page crawl across HTML, sitemaps & SPAs for missing keywords and tags.",
+    accent: "text-[#64d2ff] bg-[#64d2ff]/15",
+  },
+  {
+    icon: Layers,
+    title: "Dynamic OG Cards",
+    desc: "Shareable 1200×630 PNG report cards generated on demand via next/og.",
+    accent: "text-[#bf5af2] bg-[#bf5af2]/15",
+  },
+];
+
+function HistoryFallback() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="space-y-3">
+      <div className="h-5 w-36 animate-pulse rounded-full bg-[#1c1c1e]" />
+      <div className="space-y-2 rounded-[22px] border border-white/[0.08] bg-[#1c1c1e] p-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-14 animate-pulse rounded-xl bg-[#2c2c2e]/70"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function HomePage() {
+  const backend = isDatabaseConfigured() ? "prisma" : "local";
+
+  return (
+    <div className="relative flex min-h-screen flex-col bg-black">
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(10,132,255,0.16),rgba(94,92,230,0.06)_45%,transparent_75%)]" />
+
+      <Navbar storageBackend={backend} />
+
+      <main className="relative mx-auto w-full max-w-6xl flex-1 space-y-12 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <section className="ios-glass relative overflow-hidden rounded-[28px] p-6 sm:p-10 lg:p-12">
+          <div className="mx-auto max-w-3xl space-y-5 text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] px-3.5 py-1 text-xs font-medium text-zinc-200">
+              <span className="h-2 w-2 rounded-full bg-[#30d158]" />
+              Web Performance &amp; SEO Intelligence
+            </div>
+
+            <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">
+              Web Vitals &amp; SEO,{" "}
+              <span className="bg-gradient-to-r from-[#0a84ff] via-[#64d2ff] to-[#30d158] bg-clip-text text-transparent">
+                crystal clear.
+              </span>
+            </h1>
+
+            <p className="mx-auto max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
+              Audit mobile and desktop speed, inspect Core Web Vitals, check
+              every page for missing keywords and tags, and copy AI-ready fixes.
+            </p>
+
+            <div className="mx-auto max-w-2xl pt-2 text-left">
+              <AuditForm />
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {CAPABILITIES.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-[20px] border border-white/[0.08] bg-black/45 p-4 transition-colors hover:bg-black/65"
+                >
+                  <span
+                    className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${item.accent}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <h2 className="mt-3 text-[13px] font-semibold text-white">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <Suspense fallback={<HistoryFallback />}>
+          <AuditHistoryList />
+        </Suspense>
       </main>
+
+      <footer className="relative border-t border-white/[0.08] bg-black py-6 text-xs text-zinc-500">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 sm:flex-row sm:px-6 lg:px-8">
+          <span>
+            <strong className="font-semibold text-zinc-300">PulseMetrics</strong>{" "}
+            — Performance, Web Vitals &amp; SEO
+          </span>
+          <span className="text-[11px] text-zinc-600">
+            Designed with iOS Dark Vibrancy
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

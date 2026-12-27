@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Audit {
+  id                 String   @id @default(cuid())
+  url                String
+  hostname           String
+  mobileScore        Int
+  desktopScore       Int
+  seoScore           Int
+  accessibilityScore Int
+  bestPracticesScore Int
+  lcpMs              Float?
+  cls                Float?
+  fcpMs              Float?
+  inpMs              Float?
+  ttfbMs             Float?
+  mobileJson         Json
+  desktopJson        Json
+  metaJson           Json
+  createdAt          DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([hostname])
+}
+
+model Monitor {
+  id              String    @id @default(cuid())
+  url             String
+  hostname        String
+  interval        String    @default("daily")
+  minScore        Int       @default(80)
+  webhookUrl      String?
+  lastCheckedAt   DateTime?
+  lastMobileScore Int?
+  lastAuditId     String?
+  status          String    @default("pending")
+  createdAt       DateTime  @default(now())
+
+  @@index([createdAt(sort: Desc)])
+}
