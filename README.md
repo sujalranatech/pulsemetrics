@@ -62,8 +62,10 @@ PAGESPEED_API_KEY="your_google_pagespeed_api_key"
 # Neon PostgreSQL connection string (optional; falls back to .pulsemetrics-data/ if unset)
 DATABASE_URL="postgresql://user:password@ep-....aws.neon.tech/neondb?sslmode=require"
 
-# Optional bearer token to protect POST /api/audit in CI/CD
-# PULSEMETRICS_API_TOKEN="your_ci_secret_token"
+# Private bearer token (minimum 32 random characters) for POST /api/audit and POST /api/monitors/run
+# PULSEMETRICS_API_TOKEN="replace_with_a_random_private_token"
+# Enable interactive writes only in a local development environment:
+# PULSEMETRICS_ALLOW_LOCAL_WRITES=1
 ```
 
 ### 3. Database Schema
@@ -147,5 +149,17 @@ src/
 
 1. Push the repository to GitHub (`.env.local` is gitignored).
 2. Import the project at [vercel.com/new](https://vercel.com/new).
-3. Add `DATABASE_URL` and `PAGESPEED_API_KEY` (and optional `PULSEMETRICS_API_TOKEN`) in **Project Settings → Environment Variables**.
+3. Add `DATABASE_URL` and `PAGESPEED_API_KEY` (and a strong `PULSEMETRICS_API_TOKEN` if private automation is needed) in **Project Settings → Environment Variables**.
 4. Deploy.
+
+## Public demo privacy and security
+
+Visitors can run audits and compare websites, but each browser receives a random, HTTP-only session cookie on its first search. Only audit records assigned to that session can be listed, opened by ID, compared, or turned into OG cards. Existing unassigned records and private monitoring results are hidden from visitors; no database records are deleted or migrated. A new browser, incognito window, or cleared cookie starts with empty history. Browser sessions last up to 30 days. Reports are private to that browser and are not public share links.
+
+New visitor audit IDs contain a hash-derived session prefix; the random session cookie itself is never stored in the database or returned to client JavaScript. Public visitor writes require working database storage in production rather than temporary shared JSON storage.
+
+Public deletion, scheduled monitor management, and direct GET-triggered live audits are disabled on the server. For private local owner access, set PULSEMETRICS_ALLOW_LOCAL_WRITES=1 and run npm run dev. This flag never enables anonymous production writes.
+
+Both private write-capable API routes, POST /api/audit and POST /api/monitors/run, require a server-only PULSEMETRICS_API_TOKEN of at least 32 random characters, sent in an Authorization: Bearer <token> header. Missing, invalid or unconfigured tokens receive HTTP 401. Existing CI and monitor jobs must use the header.
+
+Run npm run test:security to verify permissions and session isolation.

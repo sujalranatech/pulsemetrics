@@ -1,14 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { runFullAudit } from "@/lib/audit-runner";
+import { hasAuthorizedApiWrite } from "@/lib/write-access";
 
 export async function POST(request: NextRequest) {
-  const configuredToken = process.env.PULSEMETRICS_API_TOKEN?.trim();
-  if (configuredToken) {
-    const authHeader = request.headers.get("authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\s+/i, "").trim();
-    if (token !== configuredToken) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!hasAuthorizedApiWrite(request.headers.get("authorization"))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let body: {

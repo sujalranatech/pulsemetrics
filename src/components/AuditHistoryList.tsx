@@ -5,6 +5,8 @@ import { listAudits } from "@/lib/db";
 import { formatCls, formatMs, getScoreTone } from "@/lib/metrics";
 import { deleteAuditAction } from "@/app/actions";
 import { RerunAuditButton } from "./RerunAuditButton";
+import { canUseInteractiveWrites } from "@/lib/write-access";
+import { currentAuditScope } from "@/lib/visitor-session";
 import {
   ProjectHistoryDrawer,
   type HistorySnapshot,
@@ -12,7 +14,8 @@ import {
 
 export async function AuditHistoryList() {
   await connection();
-  const { audits: rawAudits, backend } = await listAudits(60);
+  const { audits: rawAudits, backend } = await listAudits(60, await currentAuditScope());
+  const canWrite = canUseInteractiveWrites();
 
   const groupedByHost = new Map<string, HistorySnapshot[]>();
   for (const item of rawAudits) {
@@ -43,7 +46,7 @@ export async function AuditHistoryList() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-zinc-100">
-            Recent Audit History
+            Your Audit History
           </h2>
           <p className="text-xs text-zinc-500">
             Persisted in{" "}
@@ -64,7 +67,7 @@ export async function AuditHistoryList() {
             No audits recorded yet
           </p>
           <p className="mt-1 text-xs text-zinc-400">
-            Enter a URL above to run your first Lighthouse &amp; SEO audit.
+            Enter a URL above to run your own Lighthouse &amp; SEO audit.
           </p>
         </div>
       ) : (
@@ -140,7 +143,7 @@ export async function AuditHistoryList() {
                       keywords={item.meta.seoReport?.trackedKeywords}
                       compact
                     />
-
+                    {canWrite && (
                     <form action={deleteAuditAction}>
                       <input type="hidden" name="id" value={item.id} />
                       <button
@@ -151,6 +154,7 @@ export async function AuditHistoryList() {
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </form>
+                    )}
                   </div>
                 </div>
               );

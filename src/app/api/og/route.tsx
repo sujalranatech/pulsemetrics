@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
 import { getAuditById } from "@/lib/db";
+import { currentAuditScope } from "@/lib/visitor-session";
 import { formatCls, formatMs } from "@/lib/metrics";
 
 function scoreColor(score: number): string {
@@ -13,7 +14,8 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
 
-  const audit = id ? await getAuditById(id) : null;
+  const audit = id ? await getAuditById(id, await currentAuditScope()) : null;
+  if (id && !audit) return new Response("Not found", { status: 404, headers: { "Cache-Control": "private, no-store" } });
 
   const hostname =
     audit?.hostname ?? searchParams.get("host") ?? "pulsemetrics.dev";
@@ -181,6 +183,7 @@ export async function GET(request: NextRequest) {
     {
       width: 1200,
       height: 630,
+      headers: { "Cache-Control": "private, no-store", "Vary": "Cookie" },
     }
   );
 }

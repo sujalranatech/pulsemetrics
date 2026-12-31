@@ -7,6 +7,8 @@ import { AuditReportView } from "@/components/AuditReportView";
 import { AuditSkeleton } from "@/components/AuditSkeleton";
 import { runFullAudit } from "@/lib/audit-runner";
 import { isDatabaseConfigured } from "@/lib/db";
+import { canUseInteractiveWrites } from "@/lib/write-access";
+import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 
 interface LiveAuditPageProps {
   searchParams: Promise<{ url?: string; keywords?: string }>;
@@ -18,6 +20,9 @@ async function LiveAuditStream({
   searchParamsPromise: Promise<{ url?: string; keywords?: string }>;
 }) {
   await connection();
+  if (!canUseInteractiveWrites()) {
+    return <ReadOnlyNotice historyLink />;
+  }
   const { url, keywords: rawKeywords } = await searchParamsPromise;
   const keywords = (rawKeywords ?? "")
     .split(",")
@@ -77,7 +82,7 @@ async function LiveAuditStream({
     );
   }
 
-  return <AuditReportView audit={record} isLiveStream />;
+  return <AuditReportView audit={record} isLiveStream canWrite={canUseInteractiveWrites()} />;
 }
 
 export default function LiveAuditPage({ searchParams }: LiveAuditPageProps) {

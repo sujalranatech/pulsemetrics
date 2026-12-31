@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { listMonitors, updateMonitorResult } from "@/lib/db";
 import { runFullAudit } from "@/lib/audit-runner";
+import { hasAuthorizedApiWrite } from "@/lib/write-access";
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (!hasAuthorizedApiWrite(request.headers.get("authorization"))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const monitors = await listMonitors();
   const results: Array<{
     id: string;

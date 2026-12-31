@@ -14,6 +14,7 @@ import { RerunAuditButton } from "./RerunAuditButton";
 
 interface ReportHeaderActionsProps {
   audit: AuditRecord;
+  canWrite?: boolean;
 }
 
 function buildMarkdownReport(audit: AuditRecord): string {
@@ -72,7 +73,7 @@ function downloadBlob(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
-export function ReportHeaderActions({ audit }: ReportHeaderActionsProps) {
+export function ReportHeaderActions({ audit, canWrite = false }: ReportHeaderActionsProps) {
   const [copied, setCopied] = useState(false);
   const ogUrl = `/api/og?id=${encodeURIComponent(audit.id)}`;
 
@@ -88,10 +89,12 @@ export function ReportHeaderActions({ audit }: ReportHeaderActionsProps) {
 
   return (
     <div className="print:hidden flex flex-wrap items-center gap-2">
-      <RerunAuditButton
-        url={audit.url}
-        keywords={audit.meta.seoReport?.trackedKeywords}
-      />
+      {canWrite && (
+        <RerunAuditButton
+          url={audit.url}
+          keywords={audit.meta.seoReport?.trackedKeywords}
+        />
+      )}
 
       <button
         type="button"

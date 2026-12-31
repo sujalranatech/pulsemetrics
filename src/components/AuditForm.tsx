@@ -20,7 +20,7 @@ const PRESET_URLS = [
 
 const INITIAL_STATE: AuditActionState = { error: null };
 
-export function AuditForm() {
+export function AuditForm({ allowStream = false }: { allowStream?: boolean }) {
   const [url, setUrl] = useState("");
   const [state, formAction, isPending] = useActionState(
     runAuditAction,
@@ -67,6 +67,7 @@ export function AuditForm() {
               )}
             </button>
 
+            {allowStream && (
             <button
               type="submit"
               name="mode"
@@ -78,6 +79,7 @@ export function AuditForm() {
               <Radio className="h-3.5 w-3.5 text-[#64d2ff]" />
               <span className="hidden md:inline">Stream</span>
             </button>
+            )}
           </div>
         </div>
 

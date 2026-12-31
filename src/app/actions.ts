@@ -11,6 +11,8 @@ import {
 } from "@/lib/db";
 import { runFullAudit } from "@/lib/audit-runner";
 import { normalizeAuditUrl, PageSpeedQuotaError } from "@/lib/pagespeed";
+import { assertInteractiveWrites, canUseInteractiveWrites, READ_ONLY_MESSAGE } from "@/lib/write-access";
+import { createAuditScope } from "@/lib/visitor-session";
 
 export interface AuditActionState {
   error: string | null;
@@ -22,6 +24,7 @@ export async function runAuditAction(
   _prevState: AuditActionState,
   formData: FormData
 ): Promise<AuditActionState> {
+
   const rawUrl = String(formData.get("url") ?? "");
   const mode = String(formData.get("mode") ?? "standard");
   const rawKeywords = String(formData.get("keywords") ?? "");
@@ -41,7 +44,7 @@ export async function runAuditAction(
 
   // Optional streaming SSR mode: redirects immediately to /audits/live?url=...
   // where React Suspense streams the PageSpeed & Meta extraction results.
-  if (mode === "stream") {
+  if (mode === "stream" && canUseInteractiveWrites()) {
     const kwParam =
       keywords.length > 0
         ? `&keywords=${encodeURIComponent(keywords.join(","))}`
@@ -51,7 +54,9 @@ export async function runAuditAction(
 
   let recordId: string;
   try {
+    const visitorScope = await createAuditScope();
     const record = await runFullAudit(normalizedUrl, {
+      visitorScope,
       allowSimulatedFallback: true,
       keywords,
     });
@@ -77,6 +82,7 @@ export async function runAuditAction(
 }
 
 export async function deleteAuditAction(formData: FormData): Promise<void> {
+  assertInteractiveWrites();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
 
@@ -88,6 +94,7 @@ export async function compareUrlsAction(
   _prevState: AuditActionState,
   formData: FormData
 ): Promise<AuditActionState> {
+
   const rawA = String(formData.get("urlA") ?? "");
   const rawB = String(formData.get("urlB") ?? "");
 
@@ -102,13 +109,14 @@ export async function compareUrlsAction(
     };
   }
 
+  let comparisonUrl: string;
   try {
+    const visitorScope = await createAuditScope();
     const [recA, recB] = await Promise.all([
-      runFullAudit(urlA, { allowSimulatedFallback: true }),
-      runFullAudit(urlB, { allowSimulatedFallback: true }),
+      runFullAudit(urlA, { allowSimulatedFallback: true, visitorScope }),
+      runFullAudit(urlB, { allowSimulatedFallback: true, visitorScope }),
     ]);
-    revalidatePath("/");
-    redirect(`/compare?a=${recA.id}&b=${recB.id}`);
+    comparisonUrl = "/compare?a=" + recA.id + "&b=" + recB.id;
   } catch (err) {
     return {
       error:
@@ -117,12 +125,16 @@ export async function compareUrlsAction(
           : "Comparison failed. Please check both URLs.",
     };
   }
+  revalidatePath("/");
+  redirect(comparisonUrl);
 }
 
 export async function createMonitorAction(
   _prevState: AuditActionState,
   formData: FormData
 ): Promise<AuditActionState> {
+  if (!canUseInteractiveWrites()) return { error: READ_ONLY_MESSAGE };
+
   const rawUrl = String(formData.get("url") ?? "");
   const interval =
     String(formData.get("interval") ?? "daily") === "weekly"
@@ -156,6 +168,7 @@ export async function createMonitorAction(
 }
 
 export async function runMonitorNowAction(formData: FormData): Promise<void> {
+  assertInteractiveWrites();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
 
@@ -200,6 +213,7 @@ export async function runMonitorNowAction(formData: FormData): Promise<void> {
 }
 
 export async function deleteMonitorAction(formData: FormData): Promise<void> {
+  assertInteractiveWrites();
   const id = String(formData.get("id") ?? "").trim();
   if (!id) return;
   await deleteMonitorById(id);

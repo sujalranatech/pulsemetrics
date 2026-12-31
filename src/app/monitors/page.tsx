@@ -15,9 +15,13 @@ import { Navbar } from "@/components/Navbar";
 import { MonitorForm } from "@/components/MonitorForm";
 import { isDatabaseConfigured, listMonitors } from "@/lib/db";
 import { deleteMonitorAction, runMonitorNowAction } from "@/app/actions";
+import { canUseInteractiveWrites } from "@/lib/write-access";
+import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 
 async function MonitorsList() {
   await connection();
+  const canWrite = canUseInteractiveWrites();
+  if (!canWrite) return <p className="rounded-2xl border border-zinc-800 p-6 text-sm text-zinc-400">Private owner monitors are not available in this public demo.</p>;
   const monitors = await listMonitors();
 
   if (monitors.length === 0) {
@@ -93,6 +97,8 @@ async function MonitorsList() {
               </Link>
             )}
 
+            {canWrite && (
+              <>
             <form action={runMonitorNowAction}>
               <input type="hidden" name="id" value={m.id} />
               <button
@@ -114,6 +120,8 @@ async function MonitorsList() {
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </form>
+              </>
+            )}
           </div>
         </div>
       ))}
@@ -144,7 +152,7 @@ export default function MonitorsPage() {
               Dashboard
             </Link>
           </div>
-          <MonitorForm />
+          {canUseInteractiveWrites() ? <MonitorForm /> : <ReadOnlyNotice />}
         </div>
 
         <Suspense

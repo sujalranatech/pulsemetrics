@@ -4,6 +4,8 @@ import { Navbar } from "@/components/Navbar";
 import { AuditForm } from "@/components/AuditForm";
 import { AuditHistoryList } from "@/components/AuditHistoryList";
 import { isDatabaseConfigured } from "@/lib/db";
+import { canUseInteractiveWrites } from "@/lib/write-access";
+import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 
 const CAPABILITIES = [
   {
@@ -78,7 +80,8 @@ export default function HomePage() {
             </p>
 
             <div className="mx-auto max-w-2xl pt-2 text-left">
-              <AuditForm />
+              <AuditForm allowStream={canUseInteractiveWrites()} />
+              {!canUseInteractiveWrites() && <ReadOnlyNotice historyLink />}
             </div>
           </div>
 

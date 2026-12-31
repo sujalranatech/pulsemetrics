@@ -47,7 +47,7 @@ function fallbackMetaResult(url: string, reason: string): MetaTagsResult {
 
 export async function runFullAudit(
   rawUrl: string,
-  options: { allowSimulatedFallback?: boolean; keywords?: string[] } = {
+  options: { allowSimulatedFallback?: boolean; keywords?: string[]; visitorScope?: string } = {
     allowSimulatedFallback: true,
   }
 ): Promise<AuditRecord> {
@@ -151,7 +151,7 @@ export async function runFullAudit(
     desktop,
     meta,
     isSimulatedLighthouse,
-  });
+  }, options.visitorScope);
 
   return record;
 }

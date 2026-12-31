@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { ownsAudit, type AuditScope } from "./visitor-scope";
 import type {
   AuditRecord,
   MetaTagsResult,
@@ -15,7 +16,6 @@ const LOCAL_DATA_DIR = process.env.VERCEL
   : path.join(process.cwd(), ".pulsemetrics-data");
 const LOCAL_AUDITS_FILE = path.join(LOCAL_DATA_DIR, "audits.json");
 const LOCAL_MONITORS_FILE = path.join(LOCAL_DATA_DIR, "monitors.json");
-const MAX_LOCAL_AUDITS = 50;
 
 const PLACEHOLDER_DB_URLS = new Set([
   "postgresql://user:password@localhost:5432/pulsemetrics",
@@ -131,7 +131,7 @@ async function writeLocalAudits(audits: AuditRecord[]): Promise<void> {
   await fs.mkdir(LOCAL_DATA_DIR, { recursive: true });
   await fs.writeFile(
     LOCAL_AUDITS_FILE,
-    JSON.stringify(audits.slice(0, MAX_LOCAL_AUDITS), null, 2),
+    JSON.stringify(audits, null, 2),
     "utf8"
   );
 }
@@ -141,8 +141,9 @@ export type NewAuditInput = Omit<
   "id" | "createdAt" | "storageBackend"
 >;
 
-export async function saveAudit(input: NewAuditInput): Promise<AuditRecord> {
-  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+export async function saveAudit(input: NewAuditInput, visitorScope?: string): Promise<AuditRecord> {
+  const randomId = crypto.randomUUID().replace(/-/g, "");
+  const id = visitorScope ? visitorScope + "-" + randomId : randomId.slice(0, 16);
   const sql = getSql();
 
   if (sql) {
@@ -169,10 +170,16 @@ export async function saveAudit(input: NewAuditInput): Promise<AuditRecord> {
       }
     } catch (err) {
       console.error("[db] saveAudit Neon error:", err);
-      // Fall back to local JSON store if Postgres is unreachable
+      if (visitorScope && process.env.NODE_ENV === "production") {
+        throw new Error("Audit storage is temporarily unavailable. Please try again later.");
+      }
+      // Local development can fall back to JSON.
     }
   }
 
+  if (visitorScope && process.env.NODE_ENV === "production") {
+    throw new Error("Audit storage is temporarily unavailable. Please try again later.");
+  }
   const existing = await readLocalAudits();
   const record: AuditRecord = {
     ...input,
@@ -184,7 +191,8 @@ export async function saveAudit(input: NewAuditInput): Promise<AuditRecord> {
   return record;
 }
 
-export async function getAuditById(id: string): Promise<AuditRecord | null> {
+export async function getAuditById(id: string, scope: AuditScope): Promise<AuditRecord | null> {
+  if (!ownsAudit(scope, id)) return null;
   const sql = getSql();
   if (sql) {
     try {
@@ -201,15 +209,16 @@ export async function getAuditById(id: string): Promise<AuditRecord | null> {
   return existing.find((item) => item.id === id) ?? null;
 }
 
-export async function listAudits(limit = 20): Promise<{
+export async function listAudits(limit: number, scope: AuditScope): Promise<{
   audits: AuditRecord[];
   backend: "prisma" | "local";
 }> {
+  if (scope === null) return { audits: [], backend: isDatabaseConfigured() ? "prisma" : "local" };
   const sql = getSql();
   if (sql) {
     try {
       const rows = (await sql`
-        SELECT * FROM "Audit" ORDER BY "createdAt" DESC LIMIT ${limit}
+        SELECT * FROM "Audit" WHERE (${scope === undefined} OR "id" LIKE ${(scope ?? "") + "-%"}) ORDER BY "createdAt" DESC LIMIT ${limit}
       `) as DbAuditRow[];
       return {
         audits: rows.map(mapAuditRow),
@@ -222,7 +231,7 @@ export async function listAudits(limit = 20): Promise<{
 
   const existing = await readLocalAudits();
   return {
-    audits: existing.slice(0, limit),
+    audits: existing.filter((item) => ownsAudit(scope, item.id)).slice(0, limit),
     backend: "local",
   };
 }
@@ -247,14 +256,17 @@ export async function deleteAuditById(id: string): Promise<boolean> {
 
 export async function listAuditsByHostname(
   hostname: string,
-  limit = 15
+  limit: number,
+  scope: AuditScope
 ): Promise<AuditRecord[]> {
+  if (scope === null) return [];
   const sql = getSql();
   if (sql) {
     try {
       const rows = (await sql`
         SELECT * FROM "Audit"
         WHERE "hostname" = ${hostname}
+          AND (${scope === undefined} OR "id" LIKE ${(scope ?? "") + "-%"})
         ORDER BY "createdAt" DESC
         LIMIT ${limit}
       `) as DbAuditRow[];
@@ -266,7 +278,7 @@ export async function listAuditsByHostname(
 
   const existing = await readLocalAudits();
   return existing
-    .filter((item) => item.hostname === hostname)
+    .filter((item) => item.hostname === hostname && ownsAudit(scope, item.id))
     .slice(0, limit)
     .reverse();
 }

@@ -5,7 +5,10 @@ import { ArrowLeft, GitCompare, Trophy } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { CompareForm } from "@/components/CompareForm";
 import { CompareCharts } from "@/components/CompareCharts";
-import { getAuditById, isDatabaseConfigured } from "@/lib/db";
+import { getAuditById, isDatabaseConfigured, listAudits } from "@/lib/db";
+import { canUseInteractiveWrites } from "@/lib/write-access";
+import { currentAuditScope } from "@/lib/visitor-session";
+import { ReadOnlyNotice } from "@/components/ReadOnlyNotice";
 import { formatCls, formatMs, getScoreTone } from "@/lib/metrics";
 
 interface ComparePageProps {
@@ -19,17 +22,17 @@ async function CompareContent({
 }) {
   await connection();
   const { a, b } = await searchParamsPromise;
+  const scope = await currentAuditScope();
 
   const [auditA, auditB] = await Promise.all([
-    a ? getAuditById(a) : Promise.resolve(null),
-    b ? getAuditById(b) : Promise.resolve(null),
+    a ? getAuditById(a, scope) : Promise.resolve(null),
+    b ? getAuditById(b, scope) : Promise.resolve(null),
   ]);
 
   if (!auditA || !auditB) {
     return (
       <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/40 p-10 text-center text-sm text-zinc-400">
-        Enter two URLs above to run a head-to-head Web Vitals &amp; SEO
-        comparison.
+        Enter two URLs above or choose your own saved audits for a comparison.
       </div>
     );
   }
@@ -185,6 +188,38 @@ async function CompareContent({
   );
 }
 
+async function SavedAuditCompareForm({ searchParamsPromise }: {
+  searchParamsPromise: Promise<{ a?: string; b?: string }>;
+}) {
+  await connection();
+  const [{ a, b }, { audits }] = await Promise.all([searchParamsPromise, listAudits(60, await currentAuditScope())]);
+  if (audits.length < 2) {
+    return <p className="text-sm text-zinc-400">At least two saved audits are needed for a comparison.</p>;
+  }
+  const options = audits.map((audit) => (
+    <option key={audit.id} value={audit.id}>
+      {audit.hostname} · Mobile {audit.mobileScore} · {new Date(audit.createdAt).toLocaleDateString("en-US")}
+    </option>
+  ));
+  const first = audits.some((audit) => audit.id === a) ? a : audits[0].id;
+  const second = audits.some((audit) => audit.id === b) ? b : audits.find((audit) => audit.id !== first)?.id;
+  return (
+    <form method="GET" action="/compare" className="space-y-3">
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="space-y-1 text-xs text-zinc-300">
+          Saved audit A
+          <select name="a" defaultValue={first} required className="block w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-3 text-sm text-zinc-100">{options}</select>
+        </label>
+        <label className="space-y-1 text-xs text-zinc-300">
+          Saved audit B
+          <select name="b" defaultValue={second} required className="block w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-3 text-sm text-zinc-100">{options}</select>
+        </label>
+      </div>
+      <button type="submit" className="rounded-xl bg-cyan-400 px-4 py-2.5 text-sm font-semibold text-zinc-950">Compare saved reports</button>
+    </form>
+  );
+}
+
 export default function ComparePage({ searchParams }: ComparePageProps) {
   const backend = isDatabaseConfigured() ? "prisma" : "local";
 
@@ -209,6 +244,10 @@ export default function ComparePage({ searchParams }: ComparePageProps) {
             </Link>
           </div>
           <CompareForm />
+          {!canUseInteractiveWrites() && <ReadOnlyNotice />}
+          <Suspense fallback={<p className="text-sm text-zinc-400">Loading your saved audits…</p>}>
+            <SavedAuditCompareForm searchParamsPromise={searchParams} />
+          </Suspense>
         </div>
 
         <Suspense

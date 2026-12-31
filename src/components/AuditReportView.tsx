@@ -22,6 +22,7 @@ interface AuditReportViewProps {
   audit: AuditRecord;
   history?: AuditRecord[];
   isLiveStream?: boolean;
+  canWrite?: boolean;
 }
 
 type ReportTab =
@@ -47,6 +48,7 @@ export function AuditReportView({
   audit,
   history = [],
   isLiveStream = false,
+  canWrite = false,
 }: AuditReportViewProps) {
   const [activeTab, setActiveTab] = useState<ReportTab>("all");
 
@@ -106,7 +108,7 @@ export function AuditReportView({
           </a>
         </div>
 
-        <ReportHeaderActions audit={audit} />
+        <ReportHeaderActions audit={audit} canWrite={canWrite} />
       </div>
 
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
